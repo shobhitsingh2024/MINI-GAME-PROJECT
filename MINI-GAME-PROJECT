@@ -1,0 +1,473 @@
+#include<iostream>
+#include<string>
+#include<fstream>
+#include<vector>
+#include<cstdlib>
+#include<iomanip>
+#include<ctime>
+
+using namespace std;
+
+class TicTacToe
+{
+private:
+
+    char GameBoard[3][3];
+    char PlayerSymbol;
+    char ComputerSymbol;
+    
+    int TotalGames = 0;
+    int PlayerWins = 0;
+    int ComputerWins = 0;
+    int Draws = 0;
+
+    vector<string> GameHistory;
+
+public:
+
+    void SaveStatsToFile();
+    void LoadStatsFromFile();
+
+    void InitializeBoard();
+    void DisplayBoard();
+
+    void PlayerMove();
+    void ComputerMove();
+
+    bool CheckWin(char symbol);
+    bool CheckDraw();
+
+    void PlayGame();
+    void ReplayGame();
+
+    void ViewGameStats();
+    void ViewGameHistory();
+
+    void MainMenu();
+};
+
+void TicTacToe::SaveStatsToFile()
+{
+    ofstream File("tictactoe_stats.txt");
+
+    if(File.is_open())
+    {
+        File << TotalGames << endl;
+        File << PlayerWins << endl;
+        File << ComputerWins << endl;
+        File << Draws << endl;
+
+        File << GameHistory.size() << endl;
+
+        for(string history : GameHistory)
+        {
+            File << history << endl;
+        }
+
+        File.close();
+        cout << "\nGame Statistics Saved Successfully\n";
+    }
+    else
+    {
+        cout << "\nError: Could not save file\n";
+    }
+}
+
+void TicTacToe::LoadStatsFromFile()
+{
+    ifstream File("tictactoe_stats.txt");
+
+    if(File.is_open())
+    {
+        File >> TotalGames;
+        File >> PlayerWins;
+        File >> ComputerWins;
+        File >> Draws;
+        File.ignore();
+
+        int n;
+        File >> n;
+        File.ignore();
+
+        GameHistory.clear();
+
+        for(int i = 0; i < n; i++)
+        {
+            string temp;
+            getline(File, temp);
+
+            GameHistory.push_back(temp);
+        }
+
+        File.close();
+    }
+    else
+    {
+        cout << "\nNo previous game statistics found\n";
+    }
+}
+
+void TicTacToe::InitializeBoard()
+{
+    for(int i = 0; i < 3; i++)
+    {
+        for(int j = 0; j < 3; j++)
+        {
+            GameBoard[i][j] = ' ';
+        }
+    }
+}
+
+void TicTacToe::DisplayBoard()
+{
+    cout << "\n";
+    cout << "     0   1   2\n";
+    cout << "   +---+---+---+\n";
+
+    for(int i = 0; i < 3; i++)
+    {
+        cout << " " << i << " | ";
+
+        for(int j = 0; j < 3; j++)
+        {
+            cout << GameBoard[i][j] << " | ";
+        }
+
+        cout << endl;
+        cout << "   +---+---+---+\n";
+    }
+    cout << endl;
+}
+
+bool TicTacToe::CheckWin(char symbol)
+{
+    for(int i = 0; i < 3; i++)
+    {
+        if(GameBoard[i][0] == symbol && GameBoard[i][1] == symbol && GameBoard[i][2] == symbol)
+        {
+            return true;
+        }
+    }
+
+    for(int j = 0; j < 3; j++)
+    {
+        if(GameBoard[0][j] == symbol && GameBoard[1][j] == symbol && GameBoard[2][j] == symbol)
+        {
+            return true;
+        }
+    }
+
+    if(GameBoard[0][0] == symbol && GameBoard[1][1] == symbol && GameBoard[2][2] == symbol)
+    {
+        return true;
+    }
+
+    if(GameBoard[0][2] == symbol && GameBoard[1][1] == symbol && GameBoard[2][0] == symbol)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+bool TicTacToe::CheckDraw()
+{
+    for(int i = 0; i < 3; i++)
+    {
+        for(int j = 0; j < 3; j++)
+        {
+            if(GameBoard[i][j] == ' ')
+            {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
+void TicTacToe::PlayerMove()
+{
+    int row, col;
+    bool validMove = false;
+
+    while(!validMove)
+    {
+        cout << "Enter Row (0-2) : ";
+        cin >> row;
+
+        cout << "Enter Column (0-2) : ";
+        cin >> col;
+        cin.ignore();
+
+        if(row < 0 || row > 2 || col < 0 || col > 2)
+        {
+            cout << "\nError: Invalid position! Please enter values between 0-2\n\n";
+            continue;
+        }
+
+        if(GameBoard[row][col] != ' ')
+        {
+            cout << "\nError: Position already occupied! Choose another position\n\n";
+            continue;
+        }
+
+        GameBoard[row][col] = PlayerSymbol;
+        validMove = true;
+    }
+}
+
+void TicTacToe::ComputerMove()
+{
+    int row, col;
+    bool validMove = false;
+
+    for(int i = 0; i < 3; i++)
+    {
+        for(int j = 0; j < 3; j++)
+        {
+            if(GameBoard[i][j] == ' ')
+            {
+                GameBoard[i][j] = ComputerSymbol;
+                
+                if(CheckWin(ComputerSymbol))
+                {
+                    cout << "\nComputer placed at Row " << i << ", Column " << j << endl;
+                    return;
+                }
+
+                GameBoard[i][j] = ' ';
+            }
+        }
+    }
+
+    for(int i = 0; i < 3; i++)
+    {
+        for(int j = 0; j < 3; j++)
+        {
+            if(GameBoard[i][j] == ' ')
+            {
+                GameBoard[i][j] = PlayerSymbol;
+                
+                if(CheckWin(PlayerSymbol))
+                {
+                    GameBoard[i][j] = ComputerSymbol;
+                    cout << "\nComputer placed at Row " << i << ", Column " << j << endl;
+                    return;
+                }
+
+                GameBoard[i][j] = ' ';
+            }
+        }
+    }
+
+    while(!validMove)
+    {
+        row = rand() % 3;
+        col = rand() % 3;
+
+        if(GameBoard[row][col] == ' ')
+        {
+            GameBoard[row][col] = ComputerSymbol;
+            validMove = true;
+            cout << "\nComputer placed at Row " << row << ", Column " << col << endl;
+        }
+    }
+}
+
+void TicTacToe::PlayGame()
+{
+    cout << "\n===== TIC TAC TOE GAME =====\n";
+
+    cout << "Choose your symbol:\n";
+    cout << "1. X\n";
+    cout << "2. O\n";
+    cout << "Enter Choice : ";
+
+    int choice;
+    cin >> choice;
+    cin.ignore();
+
+    if(choice == 1)
+    {
+        PlayerSymbol = 'X';
+        ComputerSymbol = 'O';
+    }
+    else if(choice == 2)
+    {
+        PlayerSymbol = 'O';
+        ComputerSymbol = 'X';
+    }
+    else
+    {
+        cout << "\nInvalid choice! Defaulting to X\n";
+        PlayerSymbol = 'X';
+        ComputerSymbol = 'O';
+    }
+
+    InitializeBoard();
+    DisplayBoard();
+
+    bool gameOver = false;
+    bool playerTurn = (PlayerSymbol == 'X');
+
+    while(!gameOver)
+    {
+        if(playerTurn)
+        {
+            cout << "Your Turn (You are " << PlayerSymbol << ")\n";
+            PlayerMove();
+            playerTurn = false;
+
+            if(CheckWin(PlayerSymbol))
+            {
+                DisplayBoard();
+                cout << "\n===== CONGRATULATIONS! YOU WIN! =====\n";
+                PlayerWins++;
+                GameHistory.push_back("Player Won");
+                gameOver = true;
+                break;
+            }
+        }
+        else
+        {
+            cout << "Computer's Turn (Computer is " << ComputerSymbol << ")\n";
+            ComputerMove();
+            playerTurn = true;
+
+            if(CheckWin(ComputerSymbol))
+            {
+                DisplayBoard();
+                cout << "\n===== COMPUTER WINS! BETTER LUCK NEXT TIME! =====\n";
+                ComputerWins++;
+                GameHistory.push_back("Computer Won");
+                gameOver = true;
+                break;
+            }
+        }
+
+        if(CheckDraw())
+        {
+            DisplayBoard();
+            cout << "\n===== IT'S A DRAW! =====\n";
+            Draws++;
+            GameHistory.push_back("Draw");
+            gameOver = true;
+            break;
+        }
+
+        DisplayBoard();
+    }
+
+    TotalGames++;
+    SaveStatsToFile();
+}
+
+void TicTacToe::ReplayGame()
+{
+    char replay;
+
+    cout << "\nDo you want to play again? (Y/N) : ";
+    cin >> replay;
+    cin.ignore();
+
+    if(replay == 'Y' || replay == 'y')
+    {
+        PlayGame();
+        ReplayGame();
+    }
+    else
+    {
+        cout << "\nThank you for playing!\n";
+    }
+}
+
+void TicTacToe::ViewGameStats()
+{
+    cout << "\n===== GAME STATISTICS =====\n";
+
+    cout << "Total Games Played : " << TotalGames << endl;
+    cout << "Player Wins : " << PlayerWins << endl;
+    cout << "Computer Wins : " << ComputerWins << endl;
+    cout << "Draws : " << Draws << endl;
+
+    if(TotalGames > 0)
+    {
+        double winPercentage = (double)PlayerWins / TotalGames * 100;
+        cout << "\nWin Percentage : " << fixed << setprecision(2) << winPercentage << "%" << endl;
+    }
+}
+
+void TicTacToe::ViewGameHistory()
+{
+    cout << "\n===== GAME HISTORY =====\n";
+
+    if(GameHistory.empty())
+    {
+        cout << "No game history available\n";
+        return;
+    }
+
+    for(int i = 0; i < GameHistory.size(); i++)
+    {
+        cout << i + 1 << ". " << GameHistory[i] << endl;
+    }
+}
+
+void TicTacToe::MainMenu()
+{
+    int choice;
+    srand(time(0));
+
+    LoadStatsFromFile();
+
+    while(true)
+    {
+        cout << "\n===== TIC TAC TOE GAME MENU =====\n";
+
+        cout << "1. Play New Game\n";
+        cout << "2. View Game Statistics\n";
+        cout << "3. View Game History\n";
+        cout << "4. Exit\n";
+
+        cout << "\nEnter Choice : ";
+
+        cin >> choice;
+        cin.ignore();
+
+        switch(choice)
+        {
+            case 1:
+                PlayGame();
+                ReplayGame();
+                break;
+
+            case 2:
+                ViewGameStats();
+                break;
+
+            case 3:
+                ViewGameHistory();
+                break;
+
+            case 4:
+                cout << "\nThank you for playing Tic Tac Toe!\n";
+                return;
+
+            default:
+                cout << "\nInvalid Choice! Please try again.\n";
+        }
+    }
+}
+
+
+int main()
+{
+    TicTacToe game;
+
+    cout << "\n===== WELCOME TO TIC TAC TOE GAME =====\n";
+
+    game.MainMenu();
+
+    return 0;
+}
